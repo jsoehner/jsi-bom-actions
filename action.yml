@@ -114,9 +114,36 @@ runs:
 
     - name: Enrich SBOM Across All Language Ecosystems
       shell: bash
+      env:
+        OSS_MTLS_CLIENT_CERT: ${{ inputs.trusted-oss-mtls-cert }}
+        OSS_MTLS_CLIENT_KEY: ${{ inputs.trusted-oss-mtls-key }}
       run: |
+        PIP_TLS_DIR=""
+        cleanup_pip_tls() {
+          if [ -n "$PIP_TLS_DIR" ] && [ -d "$PIP_TLS_DIR" ]; then
+            rm -rf "$PIP_TLS_DIR"
+          fi
+        }
+        trap cleanup_pip_tls EXIT
+
         if [ -f "${{ inputs.target-dir }}/requirements.txt" ]; then
-          python3 -m pip install --quiet -r "${{ inputs.target-dir }}/requirements.txt" || true
+          if [ -z "${PIP_CLIENT_CERT:-}" ]; then
+            if [ -n "${OSS_MTLS_CLIENT_CERT:-}" ] && [ -n "${OSS_MTLS_CLIENT_KEY:-}" ]; then
+              PIP_TLS_DIR=$(mktemp -d "${RUNNER_TEMP:-/tmp}/pip-mtls.XXXXXX")
+              chmod 0700 "$PIP_TLS_DIR"
+              { printf '%s\n' "$OSS_MTLS_CLIENT_CERT"; printf '%s\n' "$OSS_MTLS_CLIENT_KEY"; } > "$PIP_TLS_DIR/client.pem"
+              chmod 0600 "$PIP_TLS_DIR/client.pem"
+              export PIP_CLIENT_CERT="$PIP_TLS_DIR/client.pem"
+            elif [ -f "$HOME/.oss-tls/client.crt" ] && [ -f "$HOME/.oss-tls/client.key" ]; then
+              PIP_TLS_DIR=$(mktemp -d "${RUNNER_TEMP:-/tmp}/pip-mtls.XXXXXX")
+              chmod 0700 "$PIP_TLS_DIR"
+              cat "$HOME/.oss-tls/client.crt" "$HOME/.oss-tls/client.key" > "$PIP_TLS_DIR/client.pem"
+              chmod 0600 "$PIP_TLS_DIR/client.pem"
+              export PIP_CLIENT_CERT="$PIP_TLS_DIR/client.pem"
+            fi
+          fi
+          python3 -m pip install --quiet -r "${{ inputs.target-dir }}/requirements.txt" \
+            || echo "::warning::Python pip install failed for requirements.txt; Python SBOM enrichment may be incomplete (verify PIP_INDEX_URL and PIP_CLIENT_CERT)."
         fi
         python3 "${{ github.action_path }}/scripts/enrich_sbom_python.py" \
           "${{ inputs.output-dir }}/sbom.cyclonedx.json" \

@@ -5,6 +5,12 @@ All notable changes to `jsi-bom-actions` composite action and reusable workflows
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] - 2026-12-04
+
+### Fixed
+- **Defensive `PIP_CLIENT_CERT` mTLS Auto-Wiring ([ADR 0002](docs/adr/0002-python-enrichment-mtls-fallback-and-warning-visibility.md))**: Updated the `Enrich SBOM Across All Language Ecosystems` step in `action.yml` to automatically synthesize a temporary `0600` combined PEM bundle (`PIP_CLIENT_CERT`, cleaned up via `trap ... EXIT`) from `inputs.trusted-oss-mtls-cert` / `inputs.trusted-oss-mtls-key` or pre-staged `$HOME/.oss-tls/client.{crt,key}` when `PIP_CLIENT_CERT` is unset, preventing `TLSV13_ALERT_CERTIFICATE_REQUIRED` failures against mTLS Trusted OSS PyPI caches.
+- **Visible Warning on Python Enrichment `pip` Failures**: Replaced silent `|| true` on `python3 -m pip install -r requirements.txt` with an explicit `::warning::` annotation so dependency resolution errors are surfaced in GitHub Actions summaries instead of masked.
+
 ## [1.2.1] - 2026-11-20
 
 ### Fixed
