@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run Multi-Language SBOM, CBOM & PQC Governance
-        uses: jsoehner/jsi-bom-actions@v1.2.0 # Pinned to v1.2.0
+        uses: jsoehner/jsi-bom-actions@v1.2.2 # Pinned to v1.2.2
         with:
           target-dir: '.'
           output-dir: 'oss'
